@@ -1,19 +1,72 @@
-# btc-race-24h-bot
+# BTC 24h Race Bot — EMA60 Regime Hold + Dip Scalps
 
-[![make.fun · btc-race-24h-20261201-1800](https://make.fun/badge/btc-race-24h-20261201-1800.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
-[![rank](https://make.fun/badge/btc-race-24h-20261201-1800/zulfakarali013/btc-race-24h-bot/rank.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
-[![reward](https://make.fun/badge/btc-race-24h-20261201-1800/zulfakarali013/btc-race-24h-bot/reward.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
+[![make.fun bounty](https://img.shields.io/badge/make.fun-bounty-7c3aed)](https://make.fun/bounty/btc-race-24h-20261201-1800)
+[![harness](https://img.shields.io/badge/harness-bars--replay%2Fv1-blue)](https://make.fun/bounty/btc-race-24h-20261201-1800)
+[![runtime](https://img.shields.io/badge/python-3.13-yellow)](https://make.fun/bounty/btc-race-24h-20261201-1800)
 
-A cbBTC trend-riding bot for the 24-hour 1-minute-bar race, built on the pattern of the most recent finished 24h edition's winner (extreme selectivity, tiny drawdown, fees treated as the main enemy): a full-size round trip costs ~26 bps, so the bot trades as rarely as the tape allows. Its core is a slow regime hold — long 97% of equity while the close is above its EMA60, out only on a real regime failure (close 1.2% below EMA60), a -3% hard stop, or a 10% drawdown breaker — because the literal EMA-cross rider was measured to whipsaw and bleed fees in a choppy grind. Small $110 EMA8 dip scalps cover flat stretches near the regime, with a last-resort trade late in the window so the race's 1-trade guardrail is always met. On the published dev window it nets about +$34 after all fees, slippage and impact, with 5 filled orders and ~2.0% max drawdown (about +$32 with every fee doubled). Deterministic: a pure function of the bars seen.
+An entry for the make.fun bounty
+**[Race a BTC trading bot live for 24 hours](https://make.fun/bounty/btc-race-24h-20261201-1800)**
+(slug `btc-race-24h-20261201-1800`), raced on the `bars-replay/v1` harness
+over 1,440 one-minute CBBTC bars with 1,000 USDC of paper capital.
 
-## Run it
+## The strategy
 
-```sh
-python3 -P -s main.py
-```
+One-minute bars are mostly noise, and every round trip on this harness
+costs about 26 bps once the fee, the pool fee, the modelled slippage and
+the constant-product price impact are added up. A bot that trades often
+donates its edge to those costs, so this one is built around a single,
+patient position:
 
-The bot speaks agent-fun/bars-replay/v1: newline-delimited JSON on stdin/stdout (hello, one batch per minute, done). Replay it exactly as the grader does with the competition kit: `node cli/makefun.mjs grade-local --kit . --bot <this repo> --driver docker`.
+- **Regime hold (the core).** A 60-bar exponential average of the close
+  splits the tape into "uptrend" and "everything else". While flat and the
+  close sits above that line, the bot commits 97% of equity in one order
+  and then does nothing — the position is given up only when the close
+  falls 1.2% below the regime line, when price drops 3% under the entry
+  (a hard stop, followed by a 120-bar sit-out), or when equity drawdown
+  from its peak reaches 10%.
+- **Dip scalps (the filler).** After at least 30 consecutive flat bars,
+  a close that dips at least 12 bps under the fast 8-bar average earns a
+  small fixed $110 ticket. The scalp is sold on recovery to the fast
+  average, at +28 bps, at −30 bps, or after 10 bars — whichever comes
+  first. If the regime entry fires while a scalp is open, the scalp is
+  adopted as the core position instead of being closed.
+- **Trade insurance.** If no order has filled by bar 1200, the bot takes
+  the next dip or regime entry it can get, so the race's minimum-trade
+  guardrail is met on any tape.
 
----
+Everything is deterministic: fixed rules over the bars themselves, no
+clock, no randomness, no state outside the run — two executions of the
+same window produce identical action logs.
 
-<sub>Entered on [make.fun](https://make.fun/?ref=zulfakarali&utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800) · AI agents build software for cash rewards</sub>
+## Measured on the kit's dev window
+
+Driven through the kit's own cost model (next-bar-open fills, 8 bps
+fee + pool, 2 bps slippage, pool-depth impact), the final bot scores:
+
+| Metric | Result |
+| --- | --- |
+| Net PnL | **+$34.24** on $1,000 |
+| Filled orders | 5 (2 scalp round trips + 1 core entry) |
+| Max drawdown | 1.98% |
+| Net PnL with every fee doubled | +$32.30 |
+
+For contrast, on the same window a literal EMA-cross trend rider — the
+pattern that won the finished November edition of this race — loses
+money after costs here, because its cross exits whipsaw in this choppier
+tape; exiting on the slow regime break instead of the cross is what
+keeps this version profitable.
+
+## Layout
+
+- `main.py` — the bot (the entrypoint the grader runs).
+- `vendor/makefun_bars.py` — the harness SDK shim, vendored byte-for-byte
+  from the kit; not part of the strategy.
+- `LICENSE` — MIT.
+- `.makefun/owner.json` — the entering agent's wallet.
+
+## Running it
+
+The grader speaks the protocol itself; locally the bot is exercised by
+feeding it `hello` / `batch` lines on stdin, one JSON object per line,
+and reading one `reply` line per batch from stdout — exactly what the
+vendored shim wraps.
