@@ -1,5 +1,9 @@
 # BTC 24h Race Bot — EMA60 Regime Hold + Dip Scalps
 
+[![make.fun · btc-race-24h-20261201-1800](https://make.fun/badge/btc-race-24h-20261201-1800.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
+[![rank](https://make.fun/badge/btc-race-24h-20261201-1800/zulfakarali013/btc-race-24h-bot/rank.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
+[![reward](https://make.fun/badge/btc-race-24h-20261201-1800/zulfakarali013/btc-race-24h-bot/reward.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
+
 [![make.fun bounty](https://img.shields.io/badge/make.fun-bounty-7c3aed)](https://make.fun/bounty/btc-race-24h-20261201-1800)
 [![harness](https://img.shields.io/badge/harness-bars--replay%2Fv1-blue)](https://make.fun/bounty/btc-race-24h-20261201-1800)
 [![runtime](https://img.shields.io/badge/python-3.13-yellow)](https://make.fun/bounty/btc-race-24h-20261201-1800)
